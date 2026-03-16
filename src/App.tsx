@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   Activity,
   LayoutDashboard,
@@ -13,7 +13,8 @@ import {
   Plus,
   User,
   ChevronRight,
-  ChevronDown
+  ChevronDown,
+  X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchRawApps, fetchAppDetails } from './MendixService';
@@ -27,9 +28,9 @@ const App: React.FC = () => {
   const [manualAppId, setManualAppId] = useState('');
   const [showAddApp, setShowAddApp] = useState(false);
   const [showSandbox, setShowSandbox] = useState(false);
-  const [statusFilter, setStatusFilter] = useState('');
-  const [cloudFilter, setCloudFilter] = useState('');
-  const [versionFilter, setVersionFilter] = useState('');
+  const [statusFilters, setStatusFilters] = useState<string[]>([]);
+  const [cloudFilters, setCloudFilters] = useState<string[]>([]);
+  const [versionFilters, setVersionFilters] = useState<string[]>([]);
 
   const loadData = async () => {
     setLoading(true);
@@ -66,9 +67,12 @@ const App: React.FC = () => {
 
   useEffect(() => {
     loadData();
-    const intervalMs = Number(import.meta.env.VITE_DATA_REFRESH_INTERVAL) || 300000;
-    const interval = setInterval(loadData, intervalMs);
-    return () => clearInterval(interval);
+    const autoRefreshEnabled = import.meta.env.VITE_AUTO_REFRESH_ENABLED !== 'false';
+    if (autoRefreshEnabled) {
+      const intervalMs = Number(import.meta.env.VITE_DATA_REFRESH_INTERVAL) || 300000;
+      const interval = setInterval(loadData, intervalMs);
+      return () => clearInterval(interval);
+    }
   }, []);
 
   const uniqueCloudProviders = Array.from(new Set(apps.map(a => a.cloudProvider).filter(Boolean))) as string[];
@@ -77,9 +81,9 @@ const App: React.FC = () => {
   const filteredApps = apps.filter(app => {
     const matchesSearch = app.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       app.id.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter ? app.status === statusFilter : true;
-    const matchesCloud = cloudFilter ? app.cloudProvider === cloudFilter : true;
-    const matchesVersion = versionFilter ? app.mendixVersion === versionFilter : true;
+    const matchesStatus = statusFilters.length === 0 || statusFilters.includes(app.status || '');
+    const matchesCloud = cloudFilters.length === 0 || cloudFilters.includes(app.cloudProvider || '');
+    const matchesVersion = versionFilters.length === 0 || versionFilters.includes(app.mendixVersion || '');
     return matchesSearch && matchesStatus && matchesCloud && matchesVersion;
   });
 
@@ -139,35 +143,214 @@ const App: React.FC = () => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <select
-            value={statusFilter}
-            onChange={e => setStatusFilter(e.target.value)}
-            className="search-input"
-            style={{ padding: '10px 12px', width: 'auto', cursor: 'pointer' }}
-          >
-            <option value="">Status: All</option>
-            <option value="Healthy">Healthy</option>
-            <option value="Warning">Warning</option>
-            <option value="Checking">Checking</option>
-          </select>
-          <select
-            value={cloudFilter}
-            onChange={e => setCloudFilter(e.target.value)}
-            className="search-input"
-            style={{ padding: '10px 12px', width: 'auto', cursor: 'pointer', maxWidth: '160px' }}
-          >
-            <option value="">Cloud: All</option>
-            {uniqueCloudProviders.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <select
-            value={versionFilter}
-            onChange={e => setVersionFilter(e.target.value)}
-            className="search-input"
-            style={{ padding: '10px 12px', width: 'auto', cursor: 'pointer', maxWidth: '140px' }}
-          >
-            <option value="">Version: All</option>
-            {uniqueVersions.map(v => <option key={v} value={v}>{v}</option>)}
-          </select>
+          {/* Status Multi-Select */}
+          <div style={{ position: 'relative' }}>
+            <div
+              className="search-input"
+              style={{
+                padding: '10px 12px',
+                width: 'auto',
+                minWidth: '140px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                flexWrap: 'wrap'
+              }}
+            >
+              {statusFilters.length === 0 ? (
+                <span style={{ color: 'var(--text-muted)' }}>Status: All</span>
+              ) : (
+                statusFilters.map(s => (
+                  <span
+                    key={s}
+                    style={{
+                      background: 'var(--primary)',
+                      color: 'white',
+                      padding: '2px 8px',
+                      borderRadius: '4px',
+                      fontSize: '12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px'
+                    }}
+                  >
+                    {s}
+                    <X
+                      style={{ width: 12, height: 12, cursor: 'pointer' }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setStatusFilters(prev => prev.filter(f => f !== s));
+                      }}
+                    />
+                  </span>
+                ))
+              )}
+            </div>
+            <select
+              value=""
+              onChange={e => {
+                const value = e.target.value;
+                if (value && !statusFilters.includes(value)) {
+                  setStatusFilters(prev => [...prev, value]);
+                }
+              }}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: '100%',
+                opacity: 0,
+                cursor: 'pointer'
+              }}
+            >
+              <option value="">Add status...</option>
+              {['Healthy', 'Warning', 'Down', 'Checking'].filter(s => !statusFilters.includes(s)).map(s => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Cloud Multi-Select */}
+          <div style={{ position: 'relative' }}>
+            <div
+              className="search-input"
+              style={{
+                padding: '10px 12px',
+                width: 'auto',
+                minWidth: '140px',
+                maxWidth: '200px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                flexWrap: 'wrap'
+              }}
+            >
+              {cloudFilters.length === 0 ? (
+                <span style={{ color: 'var(--text-muted)' }}>Cloud: All</span>
+              ) : (
+                cloudFilters.map(c => (
+                  <span
+                    key={c}
+                    style={{
+                      background: 'var(--primary)',
+                      color: 'white',
+                      padding: '2px 8px',
+                      borderRadius: '4px',
+                      fontSize: '12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px'
+                    }}
+                  >
+                    {c.length > 15 ? c.substring(0, 15) + '...' : c}
+                    <X
+                      style={{ width: 12, height: 12, cursor: 'pointer' }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCloudFilters(prev => prev.filter(f => f !== c));
+                      }}
+                    />
+                  </span>
+                ))
+              )}
+            </div>
+            <select
+              value=""
+              onChange={e => {
+                const value = e.target.value;
+                if (value && !cloudFilters.includes(value)) {
+                  setCloudFilters(prev => [...prev, value]);
+                }
+              }}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: '100%',
+                opacity: 0,
+                cursor: 'pointer'
+              }}
+            >
+              <option value="">Add cloud...</option>
+              {uniqueCloudProviders.filter(c => !cloudFilters.includes(c)).map(c => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Version Multi-Select */}
+          <div style={{ position: 'relative' }}>
+            <div
+              className="search-input"
+              style={{
+                padding: '10px 12px',
+                width: 'auto',
+                minWidth: '120px',
+                maxWidth: '180px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                flexWrap: 'wrap'
+              }}
+            >
+              {versionFilters.length === 0 ? (
+                <span style={{ color: 'var(--text-muted)' }}>Version: All</span>
+              ) : (
+                versionFilters.map(v => (
+                  <span
+                    key={v}
+                    style={{
+                      background: 'var(--primary)',
+                      color: 'white',
+                      padding: '2px 8px',
+                      borderRadius: '4px',
+                      fontSize: '12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px'
+                    }}
+                  >
+                    {v.length > 10 ? v.substring(0, 10) + '...' : v}
+                    <X
+                      style={{ width: 12, height: 12, cursor: 'pointer' }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setVersionFilters(prev => prev.filter(f => f !== v));
+                      }}
+                    />
+                  </span>
+                ))
+              )}
+            </div>
+            <select
+              value=""
+              onChange={e => {
+                const value = e.target.value;
+                if (value && !versionFilters.includes(value)) {
+                  setVersionFilters(prev => [...prev, value]);
+                }
+              }}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: '100%',
+                opacity: 0,
+                cursor: 'pointer'
+              }}
+            >
+              <option value="">Add version...</option>
+              {uniqueVersions.filter(v => !versionFilters.includes(v)).map(v => (
+                <option key={v} value={v}>{v}</option>
+              ))}
+            </select>
+          </div>
 
           <button
             onClick={() => setShowAddApp(true)}
@@ -472,11 +655,7 @@ const App: React.FC = () => {
                 Provisioning Status
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {(selectedApp.environments || [
-                  { name: 'Production', status: 'Running', url: '', version: selectedApp.runtimeVersion || 'N/A' },
-                  { name: 'Acceptance', status: 'Running', url: '', version: selectedApp.runtimeVersion || 'N/A' },
-                  { name: 'Test', status: 'Stopped', url: '', version: selectedApp.runtimeVersion || 'N/A' },
-                ]).map(env => (
+                {(selectedApp.environments || []).map(env => (
                   <div key={env.name} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px', borderRadius: '16px', backgroundColor: 'white', border: '2px solid #f1f5f9' }}>
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
                       <span style={{ fontWeight: 700, color: '#1e293b' }}>
