@@ -32,6 +32,10 @@ const App: React.FC = () => {
   const [cloudFilters, setCloudFilters] = useState<string[]>([]);
   const [versionFilters, setVersionFilters] = useState<string[]>([]);
 
+  const statusSelectRef = useRef<HTMLSelectElement>(null);
+  const cloudSelectRef = useRef<HTMLSelectElement>(null);
+  const versionSelectRef = useRef<HTMLSelectElement>(null);
+
   const loadData = async () => {
     setLoading(true);
     const rawApps = await fetchRawApps();
@@ -157,6 +161,7 @@ const App: React.FC = () => {
                 gap: '8px',
                 flexWrap: 'wrap'
               }}
+              onClick={() => statusSelectRef.current?.click()}
             >
               {statusFilters.length === 0 ? (
                 <span style={{ color: 'var(--text-muted)' }}>Status: All</span>
@@ -188,6 +193,7 @@ const App: React.FC = () => {
               )}
             </div>
             <select
+              ref={statusSelectRef}
               value=""
               onChange={e => {
                 const value = e.target.value;
@@ -202,7 +208,7 @@ const App: React.FC = () => {
                 width: '100%',
                 height: '100%',
                 opacity: 0,
-                cursor: 'pointer'
+                pointerEvents: 'none'
               }}
             >
               <option value="">Add status...</option>
@@ -227,6 +233,7 @@ const App: React.FC = () => {
                 gap: '8px',
                 flexWrap: 'wrap'
               }}
+              onClick={() => cloudSelectRef.current?.click()}
             >
               {cloudFilters.length === 0 ? (
                 <span style={{ color: 'var(--text-muted)' }}>Cloud: All</span>
@@ -258,6 +265,7 @@ const App: React.FC = () => {
               )}
             </div>
             <select
+              ref={cloudSelectRef}
               value=""
               onChange={e => {
                 const value = e.target.value;
@@ -272,7 +280,7 @@ const App: React.FC = () => {
                 width: '100%',
                 height: '100%',
                 opacity: 0,
-                cursor: 'pointer'
+                pointerEvents: 'none'
               }}
             >
               <option value="">Add cloud...</option>
@@ -297,6 +305,7 @@ const App: React.FC = () => {
                 gap: '8px',
                 flexWrap: 'wrap'
               }}
+              onClick={() => versionSelectRef.current?.click()}
             >
               {versionFilters.length === 0 ? (
                 <span style={{ color: 'var(--text-muted)' }}>Version: All</span>
@@ -328,6 +337,7 @@ const App: React.FC = () => {
               )}
             </div>
             <select
+              ref={versionSelectRef}
               value=""
               onChange={e => {
                 const value = e.target.value;
@@ -342,7 +352,7 @@ const App: React.FC = () => {
                 width: '100%',
                 height: '100%',
                 opacity: 0,
-                cursor: 'pointer'
+                pointerEvents: 'none'
               }}
             >
               <option value="">Add version...</option>
