@@ -181,13 +181,25 @@ const App: React.FC = () => {
                     }}
                   >
                     {s}
-                    <X
-                      style={{ width: 12, height: 12, cursor: 'pointer' }}
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: '2px', borderRadius: '2px' }}
                       onClick={(e) => {
                         e.stopPropagation();
+                        e.preventDefault();
                         setStatusFilters(prev => prev.filter(f => f !== s));
                       }}
-                    />
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          setStatusFilters(prev => prev.filter(f => f !== s));
+                        }
+                      }}
+                    >
+                      <X style={{ width: 12, height: 12, pointerEvents: 'none' }} />
+                    </span>
                   </span>
                 ))
               )}
@@ -208,7 +220,7 @@ const App: React.FC = () => {
                 width: '100%',
                 height: '100%',
                 opacity: 0,
-                pointerEvents: 'none'
+                cursor: 'pointer'
               }}
             >
               <option value="">Add status...</option>
@@ -253,13 +265,25 @@ const App: React.FC = () => {
                     }}
                   >
                     {c.length > 15 ? c.substring(0, 15) + '...' : c}
-                    <X
-                      style={{ width: 12, height: 12, cursor: 'pointer' }}
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: '2px', borderRadius: '2px' }}
                       onClick={(e) => {
                         e.stopPropagation();
+                        e.preventDefault();
                         setCloudFilters(prev => prev.filter(f => f !== c));
                       }}
-                    />
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          setCloudFilters(prev => prev.filter(f => f !== c));
+                        }
+                      }}
+                    >
+                      <X style={{ width: 12, height: 12, pointerEvents: 'none' }} />
+                    </span>
                   </span>
                 ))
               )}
@@ -280,7 +304,7 @@ const App: React.FC = () => {
                 width: '100%',
                 height: '100%',
                 opacity: 0,
-                pointerEvents: 'none'
+                cursor: 'pointer'
               }}
             >
               <option value="">Add cloud...</option>
@@ -325,13 +349,25 @@ const App: React.FC = () => {
                     }}
                   >
                     {v.length > 10 ? v.substring(0, 10) + '...' : v}
-                    <X
-                      style={{ width: 12, height: 12, cursor: 'pointer' }}
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: '2px', borderRadius: '2px' }}
                       onClick={(e) => {
                         e.stopPropagation();
+                        e.preventDefault();
                         setVersionFilters(prev => prev.filter(f => f !== v));
                       }}
-                    />
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          setVersionFilters(prev => prev.filter(f => f !== v));
+                        }
+                      }}
+                    >
+                      <X style={{ width: 12, height: 12, pointerEvents: 'none' }} />
+                    </span>
                   </span>
                 ))
               )}
@@ -352,7 +388,7 @@ const App: React.FC = () => {
                 width: '100%',
                 height: '100%',
                 opacity: 0,
-                pointerEvents: 'none'
+                cursor: 'pointer'
               }}
             >
               <option value="">Add version...</option>
@@ -382,6 +418,17 @@ const App: React.FC = () => {
           </div>
           <button onClick={loadData} className="btn-icon" title="Refresh Data">
             <RefreshCw style={{ width: 20, height: 20, animation: loading ? 'spin 1s linear infinite' : 'none' }} />
+          </button>
+          <button
+            onClick={() => {
+              setStatusFilters([]);
+              setCloudFilters([]);
+              setVersionFilters([]);
+            }}
+            className="btn-icon"
+            title="Clear all filters"
+          >
+            <X style={{ width: 20, height: 20 }} />
           </button>
         </div>
       </header>
