@@ -1,7 +1,9 @@
 import axios from 'axios';
 import type { MendixApp } from './types';
 
-const PAT = import.meta.env.VITE_MENDIX_PAT;
+const PAT = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env.VITE_MENDIX_PAT : process.env.VITE_MENDIX_PAT;
+const MENDIX_DEPLOY_BASE = (typeof import.meta !== 'undefined' && import.meta.env) ? '/mendix-deploy' : 'https://deploy.mendix.com';
+const MENDIX_REPO_BASE = (typeof import.meta !== 'undefined' && import.meta.env) ? '/mendix-repo' : 'https://repository.api.mendix.com';
 
 /**
  * Fetches all deployment packages for an application.
@@ -9,7 +11,7 @@ const PAT = import.meta.env.VITE_MENDIX_PAT;
  */
 const fetchPackages = async (appId: string): Promise<any[]> => {
     try {
-        const resp = await axios.get(`/mendix-deploy/api/v4/apps/${appId}/packages`, {
+        const resp = await axios.get(`${MENDIX_DEPLOY_BASE}/api/v4/apps/${appId}/packages`, {
             headers: { 'Authorization': `MxToken ${PAT}` }
         });
         const data = resp.data.Packages || resp.data.packages || resp.data.items || resp.data || [];
@@ -31,7 +33,7 @@ const fetchPackages = async (appId: string): Promise<any[]> => {
  */
 const fetchAppWithEnvironments = async (appId: string): Promise<any> => {
     try {
-        const resp = await axios.get(`/mendix-deploy/api/v4/apps/${appId}`, {
+        const resp = await axios.get(`${MENDIX_DEPLOY_BASE}/api/v4/apps/${appId}`, {
             headers: { 'Authorization': `MxToken ${PAT}` }
         });
 
@@ -53,7 +55,7 @@ const fetchAppWithEnvironments = async (appId: string): Promise<any> => {
  */
 const fetchEnvironments = async (appId: string): Promise<any[]> => {
     try {
-        const resp = await axios.get(`/mendix-deploy/api/v4/apps/${appId}/environments`, {
+        const resp = await axios.get(`${MENDIX_DEPLOY_BASE}/api/v4/apps/${appId}/environments`, {
             headers: { 'Authorization': `MxToken ${PAT}` }
         });
         const envsData = resp.data.Environments || resp.data.environments || resp.data || [];
@@ -76,7 +78,7 @@ const fetchEnvironments = async (appId: string): Promise<any[]> => {
 
             if (envId) {
                 try {
-                    const detailResp = await axios.get(`/mendix-deploy/api/v4/apps/${appId}/environments/${envId}`, {
+                    const detailResp = await axios.get(`${MENDIX_DEPLOY_BASE}/api/v4/apps/${appId}/environments/${envId}`, {
                         headers: { 'Authorization': `MxToken ${PAT}` }
                     });
 
@@ -113,7 +115,7 @@ const fetchEnvironments = async (appId: string): Promise<any[]> => {
                     // Try fetching runtime metadata separately
                     if (version === 'N/A') {
                         try {
-                            const runtimeResp = await axios.get(`/mendix-deploy/api/v4/apps/${appId}/environments/${envId}/runtime`, {
+                            const runtimeResp = await axios.get(`${MENDIX_DEPLOY_BASE}/api/v4/apps/${appId}/environments/${envId}/runtime`, {
                                 headers: { 'Authorization': `MxToken ${PAT}` }
                             });
 
@@ -172,13 +174,48 @@ const fetchEnvironments = async (appId: string): Promise<any[]> => {
 };
 
 /**
+ * Fetches certificates for an environment.
+ */
+export const fetchCertificates = async (appId: string, envId: string): Promise<any[]> => {
+    try {
+        const resp = await axios.get(`${MENDIX_DEPLOY_BASE}/api/v4/apps/${appId}/environments/${envId}/certificates`, {
+            headers: { 'Authorization': `MxToken ${PAT}` }
+        });
+        const data = resp.data.certificates || resp.data.Certificates || resp.data || [];
+        return Array.isArray(data) ? data : [];
+    } catch (err) {
+        console.warn(`[MendixService] fetchCertificates failed for ${appId}/${envId}:`, err);
+        return [];
+    }
+};
+
+/**
+ * Fetches custom domains for an environment.
+ */
+export const fetchCustomDomains = async (appId: string, envId: string): Promise<any[]> => {
+    const endpoints = ['custom-domains', 'customdomains'];
+    for (const e of endpoints) {
+        try {
+            const resp = await axios.get(`${MENDIX_DEPLOY_BASE}/api/v4/apps/${appId}/environments/${envId}/${e}`, {
+                headers: { 'Authorization': `MxToken ${PAT}` }
+            });
+            const data = resp.data.CustomDomains || resp.data.customDomains || resp.data || [];
+            if (Array.isArray(data)) return data;
+        } catch (err) {
+            continue;
+        }
+    }
+    return [];
+};
+
+/**
  * Fallback to look up version in repository if environments aren't providing it.
  */
 const fetchRuntimeVersionFromRepo = async (appId: string): Promise<string> => {
     const branches = ['main', 'trunk', 'master'];
     for (const b of branches) {
         try {
-            const resp = await axios.get(`/mendix-repo/v1/repositories/${appId}/branches/${b}`, {
+            const resp = await axios.get(`${MENDIX_REPO_BASE}/v1/repositories/${appId}/branches/${b}`, {
                 headers: { 'Authorization': `MxToken ${PAT}` }
             });
             if (resp.data?.latestCommit?.mendixVersion) return resp.data.latestCommit.mendixVersion;
@@ -189,7 +226,7 @@ const fetchRuntimeVersionFromRepo = async (appId: string): Promise<string> => {
 
 export const fetchRawApps = async (): Promise<Partial<MendixApp>[]> => {
     try {
-        const resp = await axios.get('/mendix-deploy/api/v4/apps', {
+        const resp = await axios.get(`${MENDIX_DEPLOY_BASE}/api/v4/apps`, {
             headers: { 'Authorization': `MxToken ${PAT}` }
         });
         const items = resp.data.apps || resp.data.Apps || resp.data.items || resp.data.Items || (Array.isArray(resp.data) ? resp.data : []);
