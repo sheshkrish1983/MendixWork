@@ -20,6 +20,11 @@ export default defineConfig({
         target: 'https://repository.api.mendix.com',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/mendix-repo/, '')
+      },
+      '/mendix-cloud': {
+        target: 'https://cloud.home.mendix.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/mendix-cloud/, '')
       }
     }
   }

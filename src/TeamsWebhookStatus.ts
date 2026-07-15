@@ -3,7 +3,7 @@ import 'dotenv/config';
 import * as https from 'https';
 import { fetchAppDetails, fetchCertificates, fetchCustomDomains } from './MendixService';
 
-// Webhook URL should be stored in .env for security
+const TEAMS_ENABLED = (process.env.TEAMS_ENABLED || 'N').toUpperCase() === 'Y';
 const TEAMS_WEBHOOK_URL = process.env.TEAMS_WEBHOOK_URL || 'YOUR_TEAMS_WEBHOOK_URL_HERE';
 
 export interface CertificateIssue {
@@ -64,8 +64,12 @@ const getSslCertificateInfo = (url: string): Promise<{ validUntil: string; subje
  * Sends a message to Microsoft Teams.
  */
 export const sendToTeams = async (message: any) => {
+    if (!TEAMS_ENABLED) {
+        console.log('[TeamsWebhook] Teams alerts are disabled (TEAMS_ENABLED=N). Skipping.');
+        return;
+    }
     if (!TEAMS_WEBHOOK_URL || TEAMS_WEBHOOK_URL === 'YOUR_TEAMS_WEBHOOK_URL_HERE') {
-        console.warn('[TeamsWebhook] Webhook URL is not configured. Message skipped:', JSON.stringify(message, null, 2));
+        console.warn('[TeamsWebhook] Webhook URL is not configured. Message skipped.');
         return;
     }
 

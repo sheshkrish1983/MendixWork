@@ -1,81 +1,162 @@
-# Mendix Monitor Application
+# Mendix App Monitor
 
-A robust monitoring system designed to proactively track Mendix application environments, specifically focusing on SSL certificate health and system availability. It provides real-time alerts to Microsoft Teams to prevent service interruptions due to certificate expirations.
+Real-time portfolio monitoring dashboard for Mendix applications deployed on Siemens Private Cloud. Tracks application health, environment status, deployed runtime versions, and package details across your entire Mendix landscape.
 
-## 🚀 Key Features
+Two delivery modes: an **interactive React dashboard** for daily use, and a **headless Node.js script** that sends a weekly HTML status report to stakeholders via email.
 
-### Functional
-- **Automated Certificate Tracking**: Monitors all configured Mendix environments for SSL certificate validity.
-- **Proactive Alerting**: Automatically sends detailed Adaptive Card notifications to Microsoft Teams when certificates are within 30 days of expiration.
-- **Dual-Verification Mechanism**:
-    - **API-based**: Uses Mendix Deploy API v4 to retrieve internal environment metadata.
-    - **Handshake Fallback**: Performs direct SSL handshakes against custom domains to ensure accuracy for cloud-hosted and specialized environments.
-- **Actionable Alerts**: Teams messages include Application IDs, Environment Names, Hostnames, and exact Expiration Dates.
-- **Dashboard Visualization**: (In Development) A centralized view of all monitored applications and their health status.
+## Key Features
 
-### Technical
-- **Mendix API Integration**: Seamlessly interacts with Mendix Platform APIs using Personal Access Tokens (PAT).
-- **Direct SSL Inspection**: Implements low-level Node.js `tls` handshake logic to verify certificates directly via network probes.
-- **Microsoft Teams Integration**: Uses standard Incoming Webhooks with modern Adaptive Cards for rich, formatted alerting.
-- **Cross-Environment Support**: Core logic works in both browser (Vite/React) and Node.js (automation scripts) environments.
-- **Secured Configuration**: Centralized environment variable management via `.env`.
+### Dashboard (Frontend)
+- **Owner-grouped card layout** — apps organized by technical contact with count badges
+- **Per-environment details** — runtime version, deployed package (.mda filename), resource plan (M21, L21, etc.)
+- **Multi-select filters** — filter by status, cloud provider, Mendix version; text search by name or ID
+- **App detail modal** — click any card for full provisioning status and Management Console link
+- **Stats tiles** — total apps, healthy, warning, critical counts at a glance
+- **Progressive loading** — app list renders immediately, environment details fill in via background enrichment
 
-## 🛠️ Tech Stack
-- **Framework**: [Vite](https://vitejs.dev/) + [React](https://react.dev/)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
-- **Runtime**: [Node.js](https://nodejs.org/) (for monitoring automation)
-- **Styling**: Vanilla CSS (Premium Micro-interactions)
-- **Alerting**: Microsoft Teams Webhooks (Adaptive Cards)
+### Alerting
+- **Email alerts** — SMTP-based notifications with detailed HTML body, gated by `EMAIL_ENABLED` flag
+- **Teams webhook** — Adaptive Card certificate expiry alerts to Microsoft Teams, gated by `TEAMS_ENABLED` flag
+- **Certificate monitoring** — three-layer check: API certificates, custom domain certs, direct SSL handshake
 
-## 📋 Setup Instructions
+### Headless Monitor
+- **Weekly email report** — stakeholder-ready HTML with KPI summary and owner-grouped environment tables
+- **Ad-hoc trigger** — `node run.mjs` for on-demand runs with local HTML preview
+- **Zero dependencies on frontend** — standalone Node.js ESM, 3 packages, no build step
+- **Windows Task Scheduler ready** — deploy to a server and schedule weekly runs
 
-### 1. Prerequisites
-- Node.js (v18+)
-- Mendix Personal Access Token (PAT)
-- Microsoft Teams Incoming Webhook URL
+## Tech Stack
 
-### 2. Configuration
-Create a `.env` file in the root directory (refer to `.env.example` if available):
+| Category | Technology |
+|----------|-----------|
+| Frontend | React 19 + TypeScript + Vite 7 |
+| Animations | Framer Motion |
+| Icons | Lucide React |
+| HTTP | axios |
+| Email Server | Express 5 + nodemailer |
+| Testing | Vitest + Testing Library (28 tests) |
+| Headless | Node.js ESM (axios, nodemailer, dotenv) |
+
+## Mendix API Integration
+
+| API | Base URL | Used For |
+|-----|----------|----------|
+| Deploy API v4 | `deploy.mendix.com/api/v4` | App list (paginated), certificates, custom domains |
+| Cloud API v3 | `cloud.home.mendix.com/api/v3` | Per-environment package data (runtimeVersion, fileName, plan) |
+
+All calls authenticate with `Authorization: MxToken {PAT}`. The Deploy API returns a maximum of 50 apps per PAT token.
+
+## Setup
+
+### Prerequisites
+- Node.js 18+
+- Mendix Personal Access Token (PAT) with Deploy API permissions
+
+### Configuration
+
+Create a `.env` file in the root:
+
 ```env
-# Mendix API Credentials
+# Mendix API
 VITE_MENDIX_PAT=your_mendix_pat_here
 
-# Teams Alerting
-TEAMS_WEBHOOK_URL=your_teams_webhook_url_here
-
-# Optional: Email Backend
+# SMTP (for email alerts)
 SMTP_HOST=smtp.siemens.com
 SMTP_PORT=25
+SMTP_USER=your_smtp_user
+SMTP_PASS=your_smtp_password
+SMTP_FROM=sender@siemens.com
+EMAIL_ENABLED=N
+DEV_TEAM_EMAIL=recipient@siemens.com
+
+# Teams Webhook (for certificate alerts)
+TEAMS_ENABLED=N
+TEAMS_WEBHOOK_URL=your_teams_webhook_url
+
+# Dashboard
+VITE_AUTO_REFRESH_ENABLED=false
+VITE_DATA_REFRESH_INTERVAL=300000
+VITE_EMAIL_BACKEND_URL=http://localhost:3001/api/send-email
+VITE_ALERT_RECIPIENT=recipient@siemens.com
 ```
 
-### 3. Installation
+### Install & Run
+
 ```bash
+# Install dependencies
 npm install
-```
 
-## 🏃 Running the Application
-
-### Start the Dashboard (Development)
-```bash
+# Start the dashboard (dev server on port 5173)
 npm run dev
+
+# Start the email backend (port 3001, required for email alerts)
+node server.cjs
+
+# Run Teams certificate monitor
+npm run monitor:teams
+
+# Run tests
+npm test
 ```
 
-### Run the Monitoring Service (Automation)
-To trigger a manual scan and alert check:
+## Headless Monitor (Weekly Email)
+
+A standalone sub-project in `headless/` for scheduled, unattended email reports. No frontend needed.
+
 ```bash
-npx tsx src/TeamsWebhookStatus.ts
+cd headless
+npm install
+
+# Edit .env with PAT, SMTP creds, and EMAIL_RECIPIENTS
+
+# Test run (saves report_preview.html + sends email)
+node run.mjs
+
+# Scheduled run (for Task Scheduler)
+node monitor.mjs
 ```
-*Note: This script can be scheduled via Cron or Windows Task Scheduler for continuous monitoring.*
 
-## 📁 Project Structure
-- `src/MendixService.ts`: Core communication layer for Mendix APIs and SSL logic.
-- `src/TeamsWebhookStatus.ts`: Alerting logic and Teams integration.
-- `scripts/`: Utility scripts for environment scanning and API verification.
-- `src/test/`: Unit and integration tests.
+**Windows Task Scheduler setup:** Program: `node`, Arguments: `monitor.mjs`, Start in: `C:\Services\MendixMonitor`. Schedule weekly on Monday at 08:00. See `headless/SETUP.md` for full deployment guide.
 
-## 🛡️ Security
-- Ensure `.env` is never committed to version control.
-- Use a Mendix PAT with the minimum required scopes: `read_apps`, `read_deploy_api`.
+## Project Structure
+
+```
+MonitorApp/
+├── src/
+│   ├── App.tsx                  # Dashboard UI (805 lines)
+│   ├── MendixService.ts         # Mendix API service layer
+│   ├── TeamsWebhookStatus.ts    # CLI: certificate monitoring + Teams alerts
+│   ├── EmailService.ts          # Frontend email client
+│   ├── types.ts                 # MendixApp TypeScript interface
+│   ├── main.tsx                 # React entry point
+│   ├── index.css                # Global styles
+│   └── test/                    # 28 tests (Vitest + Testing Library)
+├── headless/
+│   ├── monitor.mjs              # Headless: fetch apps, build report, send email
+│   ├── run.mjs                  # Ad-hoc trigger with HTML preview
+│   ├── .env                     # Headless config
+│   ├── package.json             # 3 deps: axios, nodemailer, dotenv
+│   └── SETUP.md                 # Windows server deployment guide
+├── scripts/                     # CLI utilities for API exploration
+├── docs/
+│   └── MonitorApp_Documentation.html  # Full techno-functional docs
+├── server.cjs                   # Express email server (port 3001)
+├── vite.config.ts               # Vite config with 4 API reverse proxies
+├── .env                         # Configuration
+└── package.json
+```
+
+## Documentation
+
+Open `docs/MonitorApp_Documentation.html` in a browser for the full techno-functional documentation with interactive navigation covering architecture, data flow, API reference, environment variables, and deployment guides.
+
+## Security
+
+- `.env` files contain credentials and must never be committed to version control
+- Use a Mendix PAT with minimum required scopes
+- SMTP credentials are used only server-side (Express backend or headless script)
+- Email and Teams alerts are disabled by default (`EMAIL_ENABLED=N`, `TEAMS_ENABLED=N`)
 
 ---
-© 2026 Mendix Productivity Tools - Siemens Digital Industries Software
+
+Mendix App Monitor - Siemens Digital Industries Software

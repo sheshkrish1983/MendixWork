@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mendix App Monitor - Techno-Functional Documentation</title>
+<style>
+  :root {
+    --primary: #5c2fd1;
+    --primary-dark: #3b1a8e;
+    --primary-light: #f3efff;
+    --accent: #f07b00;
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --border: #d0d7de;
+    --text: #1a1a2e;
+    --muted: #5a6672;
+    --tag-frontend: #0958d9;
+    --tag-frontend-bg: #e6f7ff;
+    --tag-backend: #d4380d;
+    --tag-backend-bg: #fff1f0;
+    --tag-headless: #ad6800;
+    --tag-headless-bg: #fff7e6;
+    --tag-api: #389e0d;
+    --tag-api-bg: #f6ffed;
+    --tag-cli: #6c3fb5;
+    --tag-cli-bg: #f0ebff;
+    --tag-config: #08979c;
+    --tag-config-bg: #e6fffb;
+    --healthy: #059669;
+    --warning: #d97706;
+    --down: #dc2626;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .layout { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: linear-gradient(180deg, #3b1a8e 0%, #1e0a5e 100%);
+    color: #fff;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.2) transparent;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 5px; }
+  .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+
+  .sidebar-header {
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .sidebar-header h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+  .sidebar-header .subtitle { font-size: 10px; opacity: 0.6; margin-top: 4px; text-transform: uppercase; letter-spacing: 1.5px; }
+
+  .nav-section { padding: 12px 0 4px; }
+  .nav-section-title { padding: 8px 20px 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 2px; opacity: 0.45; font-weight: 600; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 20px; cursor: pointer;
+    transition: all 0.15s ease; font-size: 13px; border-left: 3px solid transparent;
+    text-decoration: none; color: rgba(255,255,255,0.8);
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; border-left-color: var(--accent); }
+  .nav-item.active { background: rgba(255,255,255,0.12); color: #fff; border-left-color: var(--accent); font-weight: 600; }
+  .nav-icon { width: 18px; text-align: center; font-size: 14px; flex-shrink: 0; }
+  .nav-badge { margin-left: auto; font-size: 9px; padding: 2px 7px; border-radius: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .nav-badge.fe { background: rgba(9,88,217,0.4); color: #b3d4ff; }
+  .nav-badge.be { background: rgba(212,56,13,0.4); color: #ffccc7; }
+  .nav-badge.hl { background: rgba(173,104,0,0.4); color: #ffe7ba; }
+
+  .main { flex: 1; padding: 32px 40px 60px; max-width: 1100px; }
+
+  .page-header { margin-bottom: 36px; padding-bottom: 20px; border-bottom: 2px solid var(--primary); }
+  .page-header h1 { font-size: 28px; font-weight: 700; color: var(--primary-dark); }
+  .page-header p { color: var(--muted); font-size: 14px; margin-top: 6px; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+  .section-title { font-size: 22px; font-weight: 700; color: var(--primary-dark); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+  .section-desc { color: var(--muted); font-size: 14px; margin-bottom: 24px; line-height: 1.7; }
+
+  .feature-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .feature-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px 24px; transition: box-shadow 0.2s; }
+  .feature-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+  .feature-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+  .feature-name { font-size: 16px; font-weight: 700; color: var(--primary-dark); }
+  .feature-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .feature-desc { font-size: 13.5px; color: var(--text); margin-bottom: 12px; line-height: 1.7; }
+
+  .tag { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .tag.frontend { background: var(--tag-frontend-bg); color: var(--tag-frontend); }
+  .tag.backend { background: var(--tag-backend-bg); color: var(--tag-backend); }
+  .tag.headless { background: var(--tag-headless-bg); color: var(--tag-headless); }
+  .tag.api { background: var(--tag-api-bg); color: var(--tag-api); }
+  .tag.cli { background: var(--tag-cli-bg); color: var(--tag-cli); }
+  .tag.config { background: var(--tag-config-bg); color: var(--tag-config); }
+
+  .feature-tech { background: var(--bg); border-radius: 6px; padding: 12px 16px; font-size: 12px; }
+  .tech-row { display: flex; gap: 8px; padding: 3px 0; }
+  .tech-label { font-weight: 700; color: var(--muted); min-width: 100px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.3px; }
+  .tech-value { color: var(--text); font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace; font-size: 12px; }
+
+  .info-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
+  .info-table th { background: var(--primary-dark); color: #fff; padding: 10px 14px; text-align: left; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .info-table td { padding: 9px 14px; border-bottom: 1px solid var(--border); }
+  .info-table tr:nth-child(even) td { background: #fafbfc; }
+  .info-table tr:hover td { background: var(--primary-light); }
+
+  .code { font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace; font-size: 12px; background: #f0f0f0; padding: 1px 5px; border-radius: 3px; }
+
+  .flow-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px 24px; margin: 16px 0; }
+  .flow-step { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-size: 13px; }
+  .flow-num { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+  .flow-arrow { text-align: center; color: var(--muted); font-size: 16px; padding-left: 36px; }
+
+  .env-row { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+  .env-badge { padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--card); }
+
+  .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .status-dot.healthy { background: var(--healthy); }
+  .status-dot.warning { background: var(--warning); }
+  .status-dot.down { background: var(--down); }
+
+  @media (max-width: 900px) {
+    .layout { flex-direction: column; }
+    .sidebar { width: 100%; min-width: auto; height: auto; position: relative; }
+    .main { padding: 20px; }
+  }
+
+  @media print {
+    .sidebar { display: none; }
+    .section { display: block !important; page-break-inside: avoid; margin-bottom: 30px; }
+    .main { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <h1>Mendix App Monitor</h1>
+      <div class="subtitle">Techno-Functional Docs v1.0</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">Overview</div>
+      <a class="nav-item active" onclick="showSection('overview', this)"><span class="nav-icon">&#9881;</span> Application Overview</a>
+      <a class="nav-item" onclick="showSection('architecture', this)"><span class="nav-icon">&#9783;</span> Architecture &amp; Data Flow</a>
+      <a class="nav-item" onclick="showSection('techstack', this)"><span class="nav-icon">&#9874;</span> Technology Stack</a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">Frontend Dashboard</div>
+      <a class="nav-item" onclick="showSection('dashboard-ui', this)"><span class="nav-icon">&#9783;</span> Dashboard UI <span class="nav-badge fe">UI</span></a>
+      <a class="nav-item" onclick="showSection('data-service', this)"><span class="nav-icon">&#9881;</span> Data Service Layer <span class="nav-badge fe">API</span></a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">Alerting</div>
+      <a class="nav-item" onclick="showSection('email-alert', this)"><span class="nav-icon">&#9993;</span> Email Alerts <span class="nav-badge be">BE</span></a>
+      <a class="nav-item" onclick="showSection('teams-alert', this)"><span class="nav-icon">&#9733;</span> Teams Webhook <span class="nav-badge be">BE</span></a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">Headless Monitor</div>
+      <a class="nav-item" onclick="showSection('headless', this)"><span class="nav-icon">&#9654;</span> Weekly Email Report <span class="nav-badge hl">Headless</span></a>
+      <a class="nav-item" onclick="showSection('deployment', this)"><span class="nav-icon">&#9888;</span> Deployment Guide <span class="nav-badge hl">Setup</span></a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">Reference</div>
+      <a class="nav-item" onclick="showSection('api-ref', this)"><span class="nav-icon">&#9881;</span> Mendix API Reference</a>
+      <a class="nav-item" onclick="showSection('env-ref', this)"><span class="nav-icon">&#9874;</span> Environment Variables</a>
+      <a class="nav-item" onclick="showSection('file-ref', this)"><span class="nav-icon">&#9783;</span> File Inventory</a>
+      <a class="nav-item" onclick="showSection('testing', this)"><span class="nav-icon">&#9733;</span> Testing</a>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ===== OVERVIEW ===== -->
+    <div class="section active" id="overview">
+      <div class="page-header">
+        <h1>Mendix App Monitor</h1>
+        <p>Techno-Functional Documentation &mdash; Siemens Mendix Portfolio Monitoring Solution</p>
+      </div>
+
+      <div class="section-title">Application Overview</div>
+      <div class="section-desc">Mendix App Monitor is an enterprise monitoring dashboard that provides real-time visibility into the health, environment status, deployed versions, and package details of all Mendix applications managed under a Siemens private cloud deployment. It supports both an interactive React-based dashboard and a headless scheduled email report for stakeholder communication.</div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-card-header"><div class="feature-name">What It Does</div></div>
+          <div class="feature-desc">
+            The application connects to the Mendix Deploy API (v4) and Cloud API (v3) using a Personal Access Token (PAT) to fetch the complete portfolio of applications, their environments (Acceptance, Production, Test), deployed runtime versions, package filenames, and resource plans. Data is presented in a filterable, owner-grouped dashboard with real-time status indicators.
+          </div>
+          <div class="feature-desc">
+            Two delivery modes are supported: a <strong>Frontend Dashboard</strong> (React + Vite) for interactive use, and a <strong>Headless Monitor</strong> (standalone Node.js script) that sends a polished weekly HTML email report to stakeholders. Both modes share the same Mendix API integration logic.
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-header"><div class="feature-name">Key Capabilities</div></div>
+          <table class="info-table">
+            <thead><tr><th>Capability</th><th>Description</th><th>Mode</th></tr></thead>
+            <tbody>
+              <tr><td>Portfolio Dashboard</td><td>Real-time app status cards grouped by owner with multi-select filters</td><td><span class="tag frontend">Frontend</span></td></tr>
+              <tr><td>Environment Details</td><td>Per-environment runtime version, deployed package (.mda), resource plan (M21, L21, etc.)</td><td><span class="tag frontend">Frontend</span></td></tr>
+              <tr><td>App Detail Modal</td><td>Click-through detail view with environment provisioning status and Management Console link</td><td><span class="tag frontend">Frontend</span></td></tr>
+              <tr><td>Search &amp; Filters</td><td>Text search, status filter, cloud provider filter, version filter with clear-all</td><td><span class="tag frontend">Frontend</span></td></tr>
+              <tr><td>Email Alerts</td><td>SMTP-based email notifications with detailed HTML body, gated by EMAIL_ENABLED flag</td><td><span class="tag backend">Backend</span></td></tr>
+              <tr><td>Teams Webhook Alerts</td><td>Adaptive Card certificate expiry alerts to Microsoft Teams, gated by TEAMS_ENABLED flag</td><td><span class="tag backend">Backend</span></td></tr>
+              <tr><td>Weekly Status Report</td><td>Scheduled HTML email with KPI summary, owner-grouped tables, environment details</td><td><span class="tag headless">Headless</span></td></tr>
+              <tr><td>Ad-hoc Report Trigger</td><td>On-demand report generation with local HTML preview + email send</td><td><span class="tag headless">Headless</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ARCHITECTURE ===== -->
+    <div class="section" id="architecture">
+      <div class="section-title">Architecture &amp; Data Flow</div>
+      <div class="section-desc">Two-tier architecture: a React frontend with Vite dev proxy for API calls, and standalone Node.js scripts for backend alerting and headless reporting.</div>
+
+      <div class="flow-box">
+        <div style="font-weight:700;margin-bottom:12px;color:var(--primary-dark)">Frontend Dashboard Flow</div>
+        <div class="flow-step"><span class="flow-num">1</span> React app loads in browser, calls <span class="code">fetchRawApps()</span></div>
+        <div class="flow-arrow">&darr;</div>
+        <div class="flow-step"><span class="flow-num">2</span> Vite proxy forwards request to <span class="code">deploy.mendix.com/api/v4/apps</span> (paginated, offset/limit)</div>
+        <div class="flow-arrow">&darr;</div>
+        <div class="flow-step"><span class="flow-num">3</span> App list rendered immediately as cards with "Checking" status</div>
+        <div class="flow-arrow">&darr;</div>
+        <div class="flow-step"><span class="flow-num">4</span> Background enrichment: <span class="code">fetchAppDetails()</span> called in batches of 4 with 200ms delay</div>
+        <div class="flow-arrow">&darr;</div>
+        <div class="flow-step"><span class="flow-num">5</span> Each enrichment calls Cloud API v3 <span class="code">/api/v3/apps/{id}/environments</span> for per-env package data</div>
+        <div class="flow-arrow">&darr;</div>
+        <div class="flow-step"><span class="flow-num">6</span> Cards progressively update with status, version, package name, and environment badges</div>
+        <div class="flow-arrow">&darr;</div>
+        <div class="flow-step"><span class="flow-num">7</span> User applies filters, clicks cards for detail modal, or expands sandbox section</div>
+      </div>
+
+      <div class="flow-box">
+        <div style="font-weight:700;margin-bottom:12px;color:var(--primary-dark)">Headless Email Report Flow</div>
+        <div class="flow-step"><span class="flow-num">1</span> Scheduled trigger (Task Scheduler) or ad-hoc <span class="code">node run.mjs</span></div>
+        <div class="flow-arrow">&darr;</div>
+        <div class="flow-step"><span class="flow-num">2</span> Fetches all apps via Deploy API v4 with pagination</div>
+        <div class="flow-arrow">&darr;</div>
+        <div class="flow-step"><span class="flow-num">3</span> Enriches each app with Cloud API v3 environment data (batches of 4)</div>
+        <div class="flow-arrow">&darr;</div>
+        <div class="flow-step"><span class="flow-num">4</span> Builds stakeholder-ready HTML email with KPI boxes and owner-grouped tables</div>
+        <div class="flow-arrow">&darr;</div>
+        <div class="flow-step"><span class="flow-num">5</span> Sends via SMTP (nodemailer) to configured recipients; saves local preview HTML</div>
+      </div>
+
+      <div class="feature-grid" style="margin-top: 20px;">
+        <div class="feature-card">
+          <div class="feature-name" style="margin-bottom: 10px;">Architecture Layers</div>
+          <table class="info-table">
+            <thead><tr><th>Layer</th><th>Components</th><th>Responsibility</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Presentation</strong></td><td>React 19 + Framer Motion + Lucide Icons</td><td>Dashboard UI, card layout, filters, modals, animations</td></tr>
+              <tr><td><strong>Dev Server</strong></td><td>Vite 7 with reverse proxy</td><td>HMR, proxies API calls to Mendix endpoints (bypasses CORS)</td></tr>
+              <tr><td><strong>Data Service</strong></td><td>MendixService.ts + axios</td><td>API calls, pagination, data normalization, environment enrichment</td></tr>
+              <tr><td><strong>Backend Alerts</strong></td><td>Express 5 (server.cjs) + nodemailer</td><td>SMTP email sending with feature flag gating</td></tr>
+              <tr><td><strong>Teams Integration</strong></td><td>TeamsWebhookStatus.ts + axios</td><td>Certificate monitoring, Adaptive Card alerts to Teams channel</td></tr>
+              <tr><td><strong>Headless Reporter</strong></td><td>monitor.mjs + run.mjs (standalone Node.js)</td><td>Scheduled weekly email with HTML report, no frontend dependency</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TECH STACK ===== -->
+    <div class="section" id="techstack">
+      <div class="section-title">Technology Stack</div>
+      <div class="section-desc">Complete technology inventory powering the Mendix App Monitor.</div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-name" style="margin-bottom: 12px;">Software Stack</div>
+          <table class="info-table">
+            <thead><tr><th>Category</th><th>Technology</th><th>Details</th></tr></thead>
+            <tbody>
+              <tr><td>Frontend Framework</td><td>React</td><td>19.x with TypeScript, functional components + hooks</td></tr>
+              <tr><td>Build Tool</td><td>Vite</td><td>7.x with HMR, reverse proxy for Mendix API calls</td></tr>
+              <tr><td>Animations</td><td>Framer Motion</td><td>Card transitions, staggered entry, hover effects</td></tr>
+              <tr><td>Icons</td><td>Lucide React</td><td>SVG icon library for dashboard UI</td></tr>
+              <tr><td>HTTP Client</td><td>axios</td><td>API calls to Mendix Deploy and Cloud APIs</td></tr>
+              <tr><td>Email Server</td><td>Express 5 + nodemailer</td><td>SMTP relay on port 3001 with HTML template builder</td></tr>
+              <tr><td>Type Safety</td><td>TypeScript</td><td>5.9, strict mode, MendixApp interface</td></tr>
+              <tr><td>Testing</td><td>Vitest + Testing Library</td><td>28 tests, jsdom environment, jest-dom matchers</td></tr>
+              <tr><td>Headless Runtime</td><td>Node.js ESM</td><td>Pure .mjs scripts, no build step, 3 deps only</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-name" style="margin-bottom: 12px;">Mendix API Integration</div>
+          <table class="info-table">
+            <thead><tr><th>API</th><th>Base URL</th><th>Used For</th></tr></thead>
+            <tbody>
+              <tr><td>Deploy API v4</td><td class="code">deploy.mendix.com/api/v4</td><td>App list (paginated), certificates, custom domains</td></tr>
+              <tr><td>Cloud API v3</td><td class="code">cloud.home.mendix.com/api/v3</td><td>Environment details with per-env package data (runtimeVersion, fileName, plan)</td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:12px;font-size:12px;color:var(--muted)">
+            <strong>Authentication:</strong> All API calls use <span class="code">Authorization: MxToken {PAT}</span> header. The PAT is stored in <span class="code">.env</span> and grants access to apps where the token owner has Deploy API permissions.
+          </div>
+          <div style="margin-top:8px;font-size:12px;color:var(--muted)">
+            <strong>Known Limitation:</strong> The Deploy API v4 returns a maximum of 50 apps per PAT. Apps beyond this limit require the PAT owner to have explicit API Rights granted per app in the Mendix Developer Portal.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== DASHBOARD UI ===== -->
+    <div class="section" id="dashboard-ui">
+      <div class="section-title">Dashboard UI</div>
+      <div class="section-desc">Interactive React-based dashboard for real-time portfolio monitoring. All UI is in a single component (<span class="code">App.tsx</span>, 805 lines).</div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">Stats Tiles</div>
+            <div class="feature-tags"><span class="tag frontend">Frontend</span></div>
+          </div>
+          <div class="feature-desc">Four KPI tiles at the top: Total Apps, Healthy, Warnings, Critical. Computed from the full (unfiltered) app list. Each tile uses a staggered framer-motion fade-in animation.</div>
+          <div class="feature-tech">
+            <div class="tech-row"><span class="tech-label">Location:</span><span class="tech-value">App.tsx lines 437-459</span></div>
+            <div class="tech-row"><span class="tech-label">Data Source:</span><span class="tech-value">Computed from <span class="code">apps</span> state (unfiltered)</span></div>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">Owner-Grouped Card Layout</div>
+            <div class="feature-tags"><span class="tag frontend">Frontend</span></div>
+          </div>
+          <div class="feature-desc">Apps are grouped by the <span class="code">owner</span> field (technical contact from Mendix API), sorted alphabetically. Each group shows the owner name with an app count badge, followed by a 4-column grid of app cards. Each card displays: app name, status badge (Healthy/Warning/Down), environment badges with size tags, runtime version, and deployed package filename.</div>
+          <div class="feature-tech">
+            <div class="tech-row"><span class="tech-label">Grouping:</span><span class="tech-value">Map&lt;string, MendixApp[]&gt; keyed by <span class="code">app.owner</span></span></div>
+            <div class="tech-row"><span class="tech-label">Sandbox Split:</span><span class="tech-value">Apps with cloudProvider containing "Free" or "Sandbox" are separated into a collapsible section</span></div>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">Multi-Select Filters</div>
+            <div class="feature-tags"><span class="tag frontend">Frontend</span></div>
+          </div>
+          <div class="feature-desc">Three chip-based multi-select filters: Status (Healthy/Warning/Down/Checking), Cloud Provider (dynamically populated), and Mendix Version (dynamically populated). A text search filters by app name or ID. All filters are ANDed together. A "Clear All" button resets all filters. Filters apply before the owner grouping, so empty groups naturally disappear.</div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">App Detail Modal</div>
+            <div class="feature-tags"><span class="tag frontend">Frontend</span></div>
+          </div>
+          <div class="feature-desc">Clicking any app card opens a detail modal showing: app name, ID, resource node info, database engine, and a full environment list with status, runtime version, deployed package filename, and plan size. Includes buttons for "Open Management Console" (links to Mendix sprintr portal) and "Diagnostic Logs".</div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">API Token Scope Note</div>
+            <div class="feature-tags"><span class="tag frontend">Frontend</span></div>
+          </div>
+          <div class="feature-desc">A subtle italic note below the stats tiles informs users: "Showing N apps accessible via your API token. Some apps may not be visible due to token scope." Visible only after data has loaded.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== DATA SERVICE ===== -->
+    <div class="section" id="data-service">
+      <div class="section-title">Data Service Layer</div>
+      <div class="section-desc">All Mendix API interactions are centralized in <span class="code">MendixService.ts</span> (146 lines).</div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">Exported Functions</div>
+            <div class="feature-tags"><span class="tag api">API</span></div>
+          </div>
+          <table class="info-table">
+            <thead><tr><th>Function</th><th>API</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td class="code">fetchRawApps()</td><td>Deploy v4 <span class="code">GET /apps</span></td><td>Paginates through all apps (100/page), returns partial MendixApp objects with id, name, owner, cloudProvider</td></tr>
+              <tr><td class="code">fetchAppDetails(appId, baseInfo)</td><td>Cloud v3 <span class="code">GET /apps/{id}/environments</span></td><td>Enriches an app with environments, derives status (Healthy if any env Running), extracts Mendix version</td></tr>
+              <tr><td class="code">fetchCertificates(appId, envId)</td><td>Deploy v4 <span class="code">GET /environments/{id}/certificates</span></td><td>Fetches certificates for a specific environment (used by Teams alert script)</td></tr>
+              <tr><td class="code">fetchCustomDomains(appId, envId)</td><td>Deploy v4 <span class="code">GET /environments/{id}/custom-domains</span></td><td>Fetches custom domain certificate data (used by Teams alert script)</td></tr>
+              <tr><td class="code">fetchApps()</td><td>Composes above</td><td>Convenience wrapper: fetches raw apps then enriches first 10 with details</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">MendixApp Data Shape</div>
+            <div class="feature-tags"><span class="tag config">Type</span></div>
+          </div>
+          <div class="feature-tech">
+            <div class="tech-row"><span class="tech-label">id:</span><span class="tech-value">string &mdash; Mendix app UUID</span></div>
+            <div class="tech-row"><span class="tech-label">name:</span><span class="tech-value">string &mdash; Application display name</span></div>
+            <div class="tech-row"><span class="tech-label">status:</span><span class="tech-value">'Healthy' | 'Warning' | 'Down' | 'Checking'</span></div>
+            <div class="tech-row"><span class="tech-label">mendixVersion:</span><span class="tech-value">string? &mdash; e.g. "Mendix 11.6"</span></div>
+            <div class="tech-row"><span class="tech-label">runtimeVersion:</span><span class="tech-value">string? &mdash; e.g. "11.6.1"</span></div>
+            <div class="tech-row"><span class="tech-label">cloudProvider:</span><span class="tech-value">string? &mdash; "Siemens Private Cloud" | "Free App" | "Mendix Cloud"</span></div>
+            <div class="tech-row"><span class="tech-label">owner:</span><span class="tech-value">string? &mdash; Technical contact name from Mendix API</span></div>
+            <div class="tech-row"><span class="tech-label">environments:</span><span class="tech-value">Array of { name, url, status, version, size?, packageName? }</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== EMAIL ALERTS ===== -->
+    <div class="section" id="email-alert">
+      <div class="section-title">Email Alert System</div>
+      <div class="section-desc">Two-part email system: a frontend service (<span class="code">EmailService.ts</span>) that POSTs to a backend Express server (<span class="code">server.cjs</span>) which sends via SMTP.</div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">Backend Email Server</div>
+            <div class="feature-tags"><span class="tag backend">Backend</span></div>
+          </div>
+          <div class="feature-desc">Express.js server on port 3001 with a single endpoint <span class="code">POST /api/send-email</span>. Accepts structured JSON payload with app details and environment data. Builds a rich HTML email with gradient header, app summary table, and per-environment details table. Includes a plain-text fallback. Gated by <span class="code">EMAIL_ENABLED</span> env flag (default N).</div>
+          <div class="feature-tech">
+            <div class="tech-row"><span class="tech-label">File:</span><span class="tech-value">server.cjs (159 lines)</span></div>
+            <div class="tech-row"><span class="tech-label">Port:</span><span class="tech-value">3001</span></div>
+            <div class="tech-row"><span class="tech-label">Feature Flag:</span><span class="tech-value code">EMAIL_ENABLED=Y|N</span></div>
+            <div class="tech-row"><span class="tech-label">Recipient:</span><span class="tech-value">From <span class="code">DEV_TEAM_EMAIL</span> or <span class="code">VITE_ALERT_RECIPIENT</span></span></div>
+            <div class="tech-row"><span class="tech-label">Start:</span><span class="tech-value code">node server.cjs</span></div>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">Frontend Email Service</div>
+            <div class="feature-tags"><span class="tag frontend">Frontend</span></div>
+          </div>
+          <div class="feature-desc"><span class="code">sendAlertEmail(app)</span> sends a POST request to the backend with the full app payload including environment details. Returns boolean success. Handles server-side disabled state gracefully.</div>
+          <div class="feature-tech">
+            <div class="tech-row"><span class="tech-label">File:</span><span class="tech-value">src/EmailService.ts (43 lines)</span></div>
+            <div class="tech-row"><span class="tech-label">Backend URL:</span><span class="tech-value code">VITE_EMAIL_BACKEND_URL</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TEAMS WEBHOOK ===== -->
+    <div class="section" id="teams-alert">
+      <div class="section-title">Teams Webhook Alerts</div>
+      <div class="section-desc">Standalone CLI script for certificate expiration monitoring with Microsoft Teams Adaptive Card alerts.</div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">Certificate Monitoring</div>
+            <div class="feature-tags"><span class="tag cli">CLI</span><span class="tag api">API</span></div>
+          </div>
+          <div class="feature-desc">Checks certificates across all environments of a Mendix app using three methods: API certificates (outgoing/general), custom domain certificates, and direct SSL handshake to each environment URL. Certificates expiring within 30 days trigger an alert. Sends an Adaptive Card to Teams with per-issue facts and a "Open Mendix Portal" action button.</div>
+          <div class="feature-tech">
+            <div class="tech-row"><span class="tech-label">File:</span><span class="tech-value">src/TeamsWebhookStatus.ts (188 lines)</span></div>
+            <div class="tech-row"><span class="tech-label">Run:</span><span class="tech-value code">npm run monitor:teams</span></div>
+            <div class="tech-row"><span class="tech-label">Feature Flag:</span><span class="tech-value code">TEAMS_ENABLED=Y|N</span></div>
+            <div class="tech-row"><span class="tech-label">Webhook URL:</span><span class="tech-value code">TEAMS_WEBHOOK_URL</span></div>
+            <div class="tech-row"><span class="tech-label">Threshold:</span><span class="tech-value">30 days before expiry</span></div>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">Certificate Check Flow</div>
+          </div>
+          <div class="flow-box" style="border:none;padding:0;margin:0">
+            <div class="flow-step"><span class="flow-num">1</span> Fetch app details and environment list</div>
+            <div class="flow-arrow">&darr;</div>
+            <div class="flow-step"><span class="flow-num">2</span> For each environment, check API certificates via <span class="code">fetchCertificates()</span></div>
+            <div class="flow-arrow">&darr;</div>
+            <div class="flow-step"><span class="flow-num">3</span> Check custom domain certificates via <span class="code">fetchCustomDomains()</span></div>
+            <div class="flow-arrow">&darr;</div>
+            <div class="flow-step"><span class="flow-num">4</span> Fallback: direct HTTPS handshake to extract peer certificate validity</div>
+            <div class="flow-arrow">&darr;</div>
+            <div class="flow-step"><span class="flow-num">5</span> Build Adaptive Card with all issues and POST to Teams webhook</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== HEADLESS MONITOR ===== -->
+    <div class="section" id="headless">
+      <div class="section-title">Headless Weekly Email Report</div>
+      <div class="section-desc">A self-contained Node.js sub-project (<span class="code">headless/</span>) that fetches the full Mendix portfolio and sends a stakeholder-ready HTML email report. No frontend, no build step, no framework &mdash; runs directly with <span class="code">node monitor.mjs</span>.</div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">monitor.mjs &mdash; Core Script</div>
+            <div class="feature-tags"><span class="tag headless">Headless</span></div>
+          </div>
+          <div class="feature-desc">Single-file entry point (303 lines) that performs: paginated app fetch via Deploy API v4, per-app environment enrichment via Cloud API v3 (batches of 4), HTML report building with KPI boxes and owner-grouped tables, and SMTP email sending. Falls back to console output if SMTP is unavailable.</div>
+          <div class="feature-tech">
+            <div class="tech-row"><span class="tech-label">Run:</span><span class="tech-value code">node monitor.mjs</span></div>
+            <div class="tech-row"><span class="tech-label">Exports:</span><span class="tech-value code">fetchPortfolio, buildHtml, buildPlainText, sendEmail, weekOfLabel</span></div>
+            <div class="tech-row"><span class="tech-label">Dependencies:</span><span class="tech-value">axios, nodemailer, dotenv (3 packages total)</span></div>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">run.mjs &mdash; Ad-hoc Trigger</div>
+            <div class="feature-tags"><span class="tag headless">Headless</span></div>
+          </div>
+          <div class="feature-desc">Imports from <span class="code">monitor.mjs</span>, fetches the portfolio, builds the report, saves a local <span class="code">report_preview.html</span> file for browser review, then sends the email. Use for manual/on-demand runs and pre-send content review.</div>
+          <div class="feature-tech">
+            <div class="tech-row"><span class="tech-label">Run:</span><span class="tech-value code">node run.mjs</span></div>
+            <div class="tech-row"><span class="tech-label">Preview:</span><span class="tech-value">Saves <span class="code">report_preview.html</span> in the same directory</span></div>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">Email Report Content</div>
+          </div>
+          <div class="feature-desc">The stakeholder email includes:</div>
+          <table class="info-table">
+            <thead><tr><th>Section</th><th>Content</th></tr></thead>
+            <tbody>
+              <tr><td>Header</td><td>Dark gradient banner with "Mendix Portfolio Status Report", week date, app count</td></tr>
+              <tr><td>KPI Boxes</td><td>Total Apps (blue), Healthy (green), Warning (amber), Down (red) with large numeric values</td></tr>
+              <tr><td>Owner Tables</td><td>One table per owner with columns: Application (with status dot), Status (color badge), Environment, Runtime, Package (.mda filename), Plan (M21, L21, etc.)</td></tr>
+              <tr><td>Footer</td><td>Generation timestamp, "Automated report &mdash; do not reply"</td></tr>
+              <tr><td>Subject</td><td>"Mendix Portfolio Status &mdash; Week of {date} ({N} apps)"</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== DEPLOYMENT GUIDE ===== -->
+    <div class="section" id="deployment">
+      <div class="section-title">Deployment Guide</div>
+      <div class="section-desc">Instructions for deploying both the frontend dashboard and the headless monitor.</div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">Frontend Dashboard</div>
+            <div class="feature-tags"><span class="tag frontend">Frontend</span></div>
+          </div>
+          <div class="feature-tech">
+            <div class="tech-row"><span class="tech-label">Install:</span><span class="tech-value code">npm install</span></div>
+            <div class="tech-row"><span class="tech-label">Dev:</span><span class="tech-value code">npm run dev</span> (starts Vite on port 5173)</div>
+            <div class="tech-row"><span class="tech-label">Build:</span><span class="tech-value code">npm run build</span> (type-check + production bundle to <span class="code">dist/</span>)</div>
+            <div class="tech-row"><span class="tech-label">Email Server:</span><span class="tech-value code">node server.cjs</span> (starts Express on port 3001)</div>
+            <div class="tech-row"><span class="tech-label">Tests:</span><span class="tech-value code">npm test</span> (28 tests via Vitest)</div>
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-card-header">
+            <div class="feature-name">Headless Monitor (Windows Server)</div>
+            <div class="feature-tags"><span class="tag headless">Headless</span></div>
+          </div>
+          <div class="feature-desc">Copy the <span class="code">headless/</span> folder to the target server. Requires Node.js 18+ and network access to Mendix APIs and SMTP relay.</div>
+          <div class="feature-tech">
+            <div class="tech-row"><span class="tech-label">Install:</span><span class="tech-value code">cd headless && npm install</span></div>
+            <div class="tech-row"><span class="tech-label">Configure:</span><span class="tech-value">Edit <span class="code">.env</span> with PAT, SMTP creds, recipients</span></div>
+            <div class="tech-row"><span class="tech-label">Test:</span><span class="tech-value code">node run.mjs</span> (generates preview + sends email)</div>
+            <div class="tech-row"><span class="tech-label">Schedule:</span><span class="tech-value">Windows Task Scheduler &mdash; weekly Monday 08:00</span></div>
+            <div class="tech-row"><span class="tech-label">Task Action:</span><span class="tech-value">Program: <span class="code">node</span>, Args: <span class="code">monitor.mjs</span>, Start in: <span class="code">C:\Services\MendixMonitor</span></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== MENDIX API REFERENCE ===== -->
+    <div class="section" id="api-ref">
+      <div class="section-title">Mendix API Reference</div>
+      <div class="section-desc">All external API endpoints used by the application.</div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <table class="info-table">
+            <thead><tr><th>Endpoint</th><th>Method</th><th>Purpose</th><th>Used By</th></tr></thead>
+            <tbody>
+              <tr><td class="code">/api/v4/apps</td><td>GET</td><td>List all apps (paginated: offset, limit, licenseType params)</td><td>MendixService, monitor.mjs</td></tr>
+              <tr><td class="code">/api/v3/apps/{id}/environments</td><td>GET</td><td>Per-environment package data: runtimeVersion, fileName, plan</td><td>MendixService, monitor.mjs</td></tr>
+              <tr><td class="code">/api/v4/apps/{id}/environments/{envId}/certificates</td><td>GET</td><td>Certificates for an environment</td><td>TeamsWebhookStatus</td></tr>
+              <tr><td class="code">/api/v4/apps/{id}/environments/{envId}/custom-domains</td><td>GET</td><td>Custom domain certificate data</td><td>TeamsWebhookStatus</td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:12px;font-size:12px;color:var(--muted)">
+            <strong>Base URLs:</strong> Deploy API v4 at <span class="code">deploy.mendix.com</span>, Cloud API v3 at <span class="code">cloud.home.mendix.com</span>. Both use <span class="code">MxToken {PAT}</span> authorization.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ENV VARS ===== -->
+    <div class="section" id="env-ref">
+      <div class="section-title">Environment Variables</div>
+      <div class="section-desc">Complete reference of all configuration variables across both <span class="code">.env</span> files.</div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-name" style="margin-bottom:12px">Root .env (Frontend + Backend)</div>
+          <table class="info-table">
+            <thead><tr><th>Variable</th><th>Default</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td class="code">VITE_MENDIX_PAT</td><td>&mdash;</td><td>Mendix Personal Access Token (VITE_ prefix for frontend access)</td></tr>
+              <tr><td class="code">SMTP_HOST</td><td>smtp.siemens.com</td><td>SMTP server hostname</td></tr>
+              <tr><td class="code">SMTP_PORT</td><td>25</td><td>SMTP server port</td></tr>
+              <tr><td class="code">SMTP_USER</td><td>&mdash;</td><td>SMTP authentication username</td></tr>
+              <tr><td class="code">SMTP_PASS</td><td>&mdash;</td><td>SMTP authentication password</td></tr>
+              <tr><td class="code">SMTP_FROM</td><td>&mdash;</td><td>Sender email address</td></tr>
+              <tr><td class="code">EMAIL_ENABLED</td><td>N</td><td>Feature flag: Y enables email sending, N disables</td></tr>
+              <tr><td class="code">DEV_TEAM_EMAIL</td><td>&mdash;</td><td>Recipient email for backend alerts</td></tr>
+              <tr><td class="code">TEAMS_ENABLED</td><td>N</td><td>Feature flag: Y enables Teams webhook, N disables</td></tr>
+              <tr><td class="code">TEAMS_WEBHOOK_URL</td><td>&mdash;</td><td>Microsoft Teams Incoming Webhook URL</td></tr>
+              <tr><td class="code">VITE_AUTO_REFRESH_ENABLED</td><td>false</td><td>Dashboard auto-refresh toggle</td></tr>
+              <tr><td class="code">VITE_DATA_REFRESH_INTERVAL</td><td>300000</td><td>Auto-refresh interval in ms (5 minutes)</td></tr>
+              <tr><td class="code">VITE_EMAIL_BACKEND_URL</td><td>&mdash;</td><td>URL of the Express email server (e.g. http://localhost:3001/api/send-email)</td></tr>
+              <tr><td class="code">VITE_ALERT_RECIPIENT</td><td>&mdash;</td><td>Fallback alert recipient email</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-name" style="margin-bottom:12px">Headless .env</div>
+          <table class="info-table">
+            <thead><tr><th>Variable</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td class="code">MENDIX_PAT</td><td>Mendix PAT (no VITE_ prefix since no frontend)</td></tr>
+              <tr><td class="code">SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM</td><td>Same SMTP config as root</td></tr>
+              <tr><td class="code">EMAIL_RECIPIENTS</td><td>Comma-separated list of report recipients</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== FILE INVENTORY ===== -->
+    <div class="section" id="file-ref">
+      <div class="section-title">File Inventory</div>
+      <div class="section-desc">Complete listing of all source files in the project (excluding node_modules).</div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-name" style="margin-bottom:12px">Application Source (src/)</div>
+          <table class="info-table">
+            <thead><tr><th>File</th><th>Lines</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td class="code">App.tsx</td><td>805</td><td>Main dashboard component: stats, cards, filters, modals</td></tr>
+              <tr><td class="code">MendixService.ts</td><td>146</td><td>Mendix API service: fetch apps, environments, certificates</td></tr>
+              <tr><td class="code">TeamsWebhookStatus.ts</td><td>188</td><td>CLI: certificate monitoring + Teams Adaptive Card alerts</td></tr>
+              <tr><td class="code">EmailService.ts</td><td>43</td><td>Frontend email client (POSTs to backend)</td></tr>
+              <tr><td class="code">types.ts</td><td>19</td><td>MendixApp TypeScript interface</td></tr>
+              <tr><td class="code">main.tsx</td><td>10</td><td>React entry point</td></tr>
+              <tr><td class="code">index.css</td><td>114</td><td>Global styles, CSS custom properties</td></tr>
+              <tr><td class="code">send_example_email.ts</td><td>25</td><td>Test script for email sending</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-name" style="margin-bottom:12px">Headless Sub-Project (headless/)</div>
+          <table class="info-table">
+            <thead><tr><th>File</th><th>Lines</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td class="code">monitor.mjs</td><td>303</td><td>Core: fetch all apps, build HTML report, send email</td></tr>
+              <tr><td class="code">run.mjs</td><td>37</td><td>Ad-hoc trigger with local HTML preview</td></tr>
+              <tr><td class="code">package.json</td><td>15</td><td>3 dependencies: axios, nodemailer, dotenv</td></tr>
+              <tr><td class="code">SETUP.md</td><td>172</td><td>Deployment guide for Windows server</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-name" style="margin-bottom:12px">Scripts (scripts/)</div>
+          <table class="info-table">
+            <thead><tr><th>File</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td class="code">list_apps.cjs</td><td>Lists all Mendix apps via Deploy API</td></tr>
+              <tr><td class="code">fetch_certs.cjs</td><td>Fetches certificates for a specific app</td></tr>
+              <tr><td class="code">verify_certs.cjs</td><td>API + SSL handshake certificate verification</td></tr>
+              <tr><td class="code">check_acceptance_certs.cjs</td><td>Probes certificate endpoint variants</td></tr>
+              <tr><td class="code">api_scan.cjs</td><td>Discovers available API sub-endpoints</td></tr>
+              <tr><td class="code">env_keys.cjs</td><td>Dumps environment API response structure</td></tr>
+              <tr><td class="code">sdk_check.ts</td><td>Tests Mendix Platform SDK connectivity</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-name" style="margin-bottom:12px">Config &amp; Infrastructure</div>
+          <table class="info-table">
+            <thead><tr><th>File</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td class="code">server.cjs</td><td>Express email server on port 3001 with HTML template builder</td></tr>
+              <tr><td class="code">vite.config.ts</td><td>Vite config with 4 reverse proxies for Mendix APIs</td></tr>
+              <tr><td class="code">vitest.config.ts</td><td>Test config: jsdom, setup file, path aliases</td></tr>
+              <tr><td class="code">tsconfig.json / .app.json / .node.json</td><td>TypeScript configuration (strict, ES2022, React JSX)</td></tr>
+              <tr><td class="code">eslint.config.js</td><td>Linting: TypeScript + React hooks rules</td></tr>
+              <tr><td class="code">.env</td><td>Environment configuration (PAT, SMTP, Teams, dashboard)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TESTING ===== -->
+    <div class="section" id="testing">
+      <div class="section-title">Testing</div>
+      <div class="section-desc">28 tests across 4 files using Vitest with jsdom environment and @testing-library/react.</div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <table class="info-table">
+            <thead><tr><th>Test File</th><th>Tests</th><th>Coverage</th></tr></thead>
+            <tbody>
+              <tr><td class="code">MendixService.test.ts</td><td>12</td><td>App list parsing, version resolution (4 priority levels), status determination, edge cases</td></tr>
+              <tr><td class="code">App.test.tsx</td><td>14</td><td>Component rendering, search/status/cloud filtering, stats, modals, sandbox toggle, refresh</td></tr>
+              <tr><td class="code">simple.test.ts</td><td>2</td><td>Test harness smoke test</td></tr>
+            </tbody>
+          </table>
+          <div class="feature-tech" style="margin-top:12px">
+            <div class="tech-row"><span class="tech-label">Run:</span><span class="tech-value code">npm test</span> (watch mode) or <span class="tech-value code">npm run test:coverage</span></div>
+            <div class="tech-row"><span class="tech-label">Framework:</span><span class="tech-value">Vitest 4 + @testing-library/react + jest-dom</span></div>
+            <div class="tech-row"><span class="tech-label">Environment:</span><span class="tech-value">jsdom (browser simulation)</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+function showSection(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (el) el.classList.add('active');
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "mendix-monitor-headless",
+  "version": "1.0.0",
+  "description": "Headless Mendix portfolio monitor — weekly email report",
+  "type": "module",
+  "scripts": {
+    "start": "node monitor.mjs",
+    "run": "node run.mjs"
+  },
+  "dependencies": {
+    "axios": "^1.13.5",
+    "dotenv": "^17.3.1",
+    "nodemailer": "^8.0.1"
+  }
+}

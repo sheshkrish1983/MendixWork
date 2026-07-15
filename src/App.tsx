@@ -220,7 +220,8 @@ const App: React.FC = () => {
                 width: '100%',
                 height: '100%',
                 opacity: 0,
-                cursor: 'pointer'
+                cursor: 'pointer',
+                pointerEvents: statusFilters.length > 0 ? 'none' : 'auto'
               }}
             >
               <option value="">Add status...</option>
@@ -304,7 +305,8 @@ const App: React.FC = () => {
                 width: '100%',
                 height: '100%',
                 opacity: 0,
-                cursor: 'pointer'
+                cursor: 'pointer',
+                pointerEvents: cloudFilters.length > 0 ? 'none' : 'auto'
               }}
             >
               <option value="">Add cloud...</option>
@@ -388,7 +390,8 @@ const App: React.FC = () => {
                 width: '100%',
                 height: '100%',
                 opacity: 0,
-                cursor: 'pointer'
+                cursor: 'pointer',
+                pointerEvents: versionFilters.length > 0 ? 'none' : 'auto'
               }}
             >
               <option value="">Add version...</option>
@@ -458,88 +461,128 @@ const App: React.FC = () => {
         ))}
       </div>
 
+      {!loading && apps.length > 0 && (
+        <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '24px', fontStyle: 'italic' }}>
+          Showing {apps.length} apps accessible via your API token. Some apps may not be visible due to token scope.
+        </p>
+      )}
+
       {/* App Grid Title */}
       <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '32px', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px' }}>
         <div style={{ width: '4px', height: '28px', backgroundColor: 'var(--primary)', borderRadius: '999px' }} />
         Application Portfolio
       </h2>
 
-      {/* Main Apps Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '24px' }}>
-        <AnimatePresence mode='popLayout'>
-          {mainApps.map((app, i) => (
-            <motion.div
-              layout
-              key={app.id}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ delay: i * 0.05 }}
-              onClick={() => setSelectedApp(app)}
-              className="tile"
-              style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', background: 'white' }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
-                <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                  <div style={{
-                    width: '40px', height: '40px', borderRadius: '10px',
-                    backgroundColor: app.status === 'Healthy' ? '#ecfdf5' : '#fffbeb',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: app.status === 'Healthy' ? '#059669' : '#d97706'
-                  }}>
-                    <Activity size={20} />
-                  </div>
-                  <div>
-                    <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#1e293b', marginBottom: '2px' }}>{app.name}</h3>
-                    <p style={{ fontSize: '10px', color: 'var(--text-muted)', wordBreak: 'break-all', fontFamily: 'monospace' }}>{app.id}</p>
-                  </div>
-                </div>
-                <div style={statusBadgeStyle(app.status)}>{app.status}</div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px 8px', marginBottom: '16px' }}>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <div style={attrIconStyle}><User style={{ width: 12, height: 12 }} /></div>
-                  <div style={{ overflow: 'hidden' }}>
-                    <p style={{ fontSize: '8px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '-0.02em' }}>Owner</p>
-                    <p style={{ fontSize: '11px', fontWeight: 600, color: '#334155', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{app.owner}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '12px', marginTop: 'auto' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Environments</div>
-                </div>
-                <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
-                  {(app.environments || []).slice(0, 3).map((env) => (
-                    <motion.div
-                      key={env.name}
-                      whileHover={{ scale: 1.05, y: -2 }}
-                      style={envBadgeStyle(env.status)}
-                      title={`Version: ${env.version} • ${env.status}`}
-                    >
-                      <div style={{ fontWeight: 800 }}>{env.name}</div>
-                      <div style={{
-                        fontSize: '8px',
-                        opacity: 0.9,
-                        marginTop: '4px',
-                        backgroundColor: 'rgba(255,255,255,0.4)',
-                        padding: '1px 4px',
-                        borderRadius: '4px',
-                        display: 'inline-block'
-                      }}>
-                        {env.version !== 'Detecting...' ? env.version : '...'}
+      {/* Main Apps Grouped by Owner */}
+      {(() => {
+        const grouped = new Map<string, typeof mainApps>();
+        mainApps.forEach(app => {
+          const owner = app.owner || 'Unknown';
+          if (!grouped.has(owner)) grouped.set(owner, []);
+          grouped.get(owner)!.push(app);
+        });
+        const sortedOwners = [...grouped.keys()].sort((a, b) => a.localeCompare(b));
+        return sortedOwners.map(owner => (
+          <div key={owner} style={{ marginBottom: '36px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+              <User size={16} style={{ color: 'var(--text-muted)' }} />
+              <span style={{ fontSize: '14px', fontWeight: 700, color: '#334155' }}>{owner}</span>
+              <span style={{
+                fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)',
+                backgroundColor: '#f1f5f9', padding: '2px 8px', borderRadius: '12px'
+              }}>
+                {grouped.get(owner)!.length}
+              </span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '24px' }}>
+              <AnimatePresence mode='popLayout'>
+                {grouped.get(owner)!.map((app, i) => (
+                  <motion.div
+                    layout
+                    key={app.id}
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    transition={{ delay: i * 0.05 }}
+                    onClick={() => setSelectedApp(app)}
+                    className="tile"
+                    style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', background: 'white' }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
+                      <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                        <div style={{
+                          width: '40px', height: '40px', borderRadius: '10px',
+                          backgroundColor: app.status === 'Healthy' ? '#ecfdf5' : '#fffbeb',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          color: app.status === 'Healthy' ? '#059669' : '#d97706'
+                        }}>
+                          <Activity size={20} />
+                        </div>
+                        <div>
+                          <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#1e293b', marginBottom: '2px' }}>{app.name}</h3>
+                          <p style={{ fontSize: '10px', color: 'var(--text-muted)', wordBreak: 'break-all', fontFamily: 'monospace' }}>{app.id}</p>
+                        </div>
                       </div>
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
+                      <div style={statusBadgeStyle(app.status)}>{app.status}</div>
+                    </div>
+
+                    <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '12px', marginTop: 'auto' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                        <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Environments</div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+                        {(app.environments || []).slice(0, 3).map((env) => (
+                          <motion.div
+                            key={env.name}
+                            whileHover={{ scale: 1.05, y: -2 }}
+                            style={envBadgeStyle(env.status)}
+                            title={`Version: ${env.version} • ${env.status}${env.packageName ? ` • ${env.packageName}` : ''}`}
+                          >
+                            <div style={{ fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
+                              {env.name}
+                              {env.size && env.size !== 'Standard' && (
+                                <span style={{ fontSize: '7px', fontWeight: 700, backgroundColor: '#6366f1', color: 'white', padding: '1px 4px', borderRadius: '3px', lineHeight: 1 }}>
+                                  {env.size.replace(/-STANDARD/i, '')}
+                                </span>
+                              )}
+                            </div>
+                            <div style={{
+                              fontSize: '8px',
+                              opacity: 0.9,
+                              marginTop: '4px',
+                              backgroundColor: 'rgba(255,255,255,0.4)',
+                              padding: '1px 4px',
+                              borderRadius: '4px',
+                              display: 'inline-block'
+                            }}>
+                              {env.version !== 'Detecting...' ? env.version : '...'}
+                            </div>
+                            {env.packageName && (
+                              <div style={{
+                                fontSize: '8px',
+                                opacity: 0.85,
+                                marginTop: '3px',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                maxWidth: '100%',
+                                fontFamily: 'monospace',
+                                fontWeight: 600
+                              }}>
+                                {env.packageName}
+                              </div>
+                            )}
+                          </motion.div>
+                        ))}
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </div>
+          </div>
+        ));
+      })()}
 
       {/* Sandbox Apps Section */}
       {sandboxApps.length > 0 && (
@@ -720,6 +763,7 @@ const App: React.FC = () => {
                         {env.size && <span style={{ marginLeft: '8px', fontSize: '11px', fontWeight: 600, color: 'var(--primary)', backgroundColor: '#f5f3ff', padding: '2px 8px', borderRadius: '4px' }}>{env.size}</span>}
                       </span>
                       <span style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', marginTop: '2px' }}>Runtime: {env.version && env.version !== 'N/A' ? env.version : 'Unknown'}</span>
+                      {env.packageName && <span style={{ fontSize: '10px', color: '#64748b', marginTop: '2px', fontFamily: 'monospace' }}>{env.packageName}</span>}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '20px', fontSize: '14px' }}>
                       <span style={{ color: 'var(--text-muted)', padding: '4px 12px', borderRadius: '999px', backgroundColor: '#f8fafc', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{env.status}</span>

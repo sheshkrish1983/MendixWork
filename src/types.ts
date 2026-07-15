@@ -14,5 +14,6 @@ export interface MendixApp {
         status: string;
         version: string;
         size?: string;
+        packageName?: string;
     }[];
 }
